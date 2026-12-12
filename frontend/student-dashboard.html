@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard — CampusGuard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark cg-navbar">
+    <div class="container-fluid px-3">
+      <a class="navbar-brand cg-brand" href="index.html">
+        <img src="assets/campusguard-logo.svg" alt="CampusGuard" width="28" height="28">
+        <span>CampusGuard</span>
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <span class="text-light small" id="navUserName"></span>
+        <span class="badge bg-info text-dark" id="navUserRole">STUDENT</span>
+        <button class="btn btn-sm btn-outline-warning" id="navLogoutBtn">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="cg-app-shell">
+    <aside class="cg-sidebar">
+      <div class="mb-3 px-2">
+        <div class="small text-secondary">Logged in as</div>
+        <div class="fw-semibold text-white" id="studentWelcomeName">Student</div>
+        <div class="small text-info" id="studentCampusId"></div>
+      </div>
+      <nav class="nav flex-column">
+        <a class="nav-link active" href="student-dashboard.html">My Dashboard</a>
+        <a class="nav-link" href="report-incident.html">Report New Incident</a>
+        <a class="nav-link" href="track-complaint.html">Track Complaint ID</a>
+        <a class="nav-link" href="#qrSection">Campus QR Codes</a>
+        <a class="nav-link text-warning mt-3" href="#" id="sidebarLogoutBtn">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="cg-main">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+          <h3 class="fw-bold mb-0">Student Dashboard</h3>
+          <p class="text-muted mb-0">View your submitted complaints, administrator notes, and campus QR codes.</p>
+        </div>
+        <a href="report-incident.html" class="btn btn-primary fw-semibold">+ Report New Incident</a>
+      </div>
+
+      <div id="studentAlert"></div>
+
+      <!-- Summary Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+          <div class="cg-card cg-stat-card p-3">
+            <div class="small text-muted">Total Reported</div>
+            <div class="fs-2 fw-bold" id="statTotal">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="cg-card cg-stat-card stat-pending p-3">
+            <div class="small text-muted">Pending</div>
+            <div class="fs-2 fw-bold text-warning" id="statPending">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="cg-card cg-stat-card stat-progress p-3">
+            <div class="small text-muted">In Progress</div>
+            <div class="fs-2 fw-bold text-info" id="statProgress">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-xl-3">
+          <div class="cg-card cg-stat-card stat-resolved p-3">
+            <div class="small text-muted">Resolved</div>
+            <div class="fs-2 fw-bold text-success" id="statResolved">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Complaint History Table -->
+      <div class="cg-card p-3 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h5 class="fw-bold mb-0">My Complaint History</h5>
+          <div class="d-flex flex-wrap gap-2">
+            <input type="text" id="studentSearchInput" class="form-control form-control-sm" style="width: 210px;" placeholder="Search ID, title, location...">
+            <select id="studentStatusFilter" class="form-select form-select-sm" style="width: 150px;">
+              <option value="">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Complaint ID</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Location</th>
+                <th>Status</th>
+                <th>Submitted</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="studentIncidentsBody">
+              <tr><td colspan="7" class="text-center py-4 text-muted">Loading your complaints...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Quick QR Gallery -->
+      <div class="cg-card p-4" id="qrSection">
+        <h5 class="fw-bold mb-1">Quick Report via Location QR Code</h5>
+        <p class="small text-muted mb-3">Click "Simulate QR Scan" or scan with your phone to pre-fill that campus zone.</p>
+        <div class="row g-3" id="studentQrGrid"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal fade" id="studentDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <span class="badge bg-primary-subtle text-primary" id="modalIncidentCode"></span>
+            <h5 class="modal-title fw-bold mt-1" id="modalIncidentTitle"></h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="d-flex gap-2 mb-3">
+            <span id="modalIncidentStatus"></span>
+            <span id="modalIncidentPriority"></span>
+          </div>
+          <div class="row g-2 bg-light p-3 rounded mb-3 small">
+            <div class="col-md-6"><strong>Category:</strong> <span id="modalIncidentCategory"></span></div>
+            <div class="col-md-6"><strong>Location:</strong> <span id="modalIncidentLocation"></span></div>
+            <div class="col-md-6"><strong>Department:</strong> <span id="modalIncidentDepartment"></span></div>
+            <div class="col-md-6"><strong>Assigned Staff:</strong> <span id="modalIncidentStaff"></span></div>
+          </div>
+          <h6 class="fw-bold">Description</h6>
+          <p id="modalIncidentDesc"></p>
+
+          <div id="modalIncidentImageWrap" class="mb-3 d-none">
+            <h6 class="fw-bold">Uploaded Photo</h6>
+            <img id="modalIncidentImage" src="" alt="Incident evidence" class="cg-incident-img img-fluid">
+          </div>
+
+          <div class="alert alert-info">
+            <strong>Resolution Notes:</strong> <span id="modalIncidentResolution"></span>
+          </div>
+
+          <h6 class="fw-bold mb-3">Administrator &amp; Status Updates</h6>
+          <div class="cg-timeline" id="modalIncidentUpdates"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/incidents.js"></script>
+  <script src="js/student.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+
+# Environment & Secrets
+.env
+backend/.env
+*.local.env
+
+# Uploads (keep folder structure via .gitkeep)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Logs & Coverage & Test Reports
+logs/
+*.log
+npm-debug.log*
+backend/coverage/
+backend/test-results/
+junit.xml
+
+# Trivy / Sonar Local Reports
+.scannerwork/
+trivy-report*
+*.sarif
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

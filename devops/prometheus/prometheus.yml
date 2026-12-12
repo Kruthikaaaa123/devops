@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'campusguard-backend'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['campusguard-backend:5000']
+        labels:
+          application: 'campusguard'
+          component: 'backend-api'
+
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          application: 'campusguard'
+          component: 'host-metrics'

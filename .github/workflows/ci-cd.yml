@@ -1,0 +1,197 @@
+name: CampusGuard Secure Multi-Stage CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  security-events: write
+
+env:
+  IMAGE_NAME: campusguard-backend
+  FRONTEND_IMAGE_NAME: campusguard-frontend
+  NODE_VERSION: "20"
+
+jobs:
+  # =========================================================================
+  # STAGE 1, 2 & 3: Source Checkout, Dependency Installation & Automated Tests
+  # =========================================================================
+  build-and-test:
+    name: "Stages 1-3: Checkout, Dependencies & Jest/Supertest"
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Stage 1: Checkout Source Code from GitHub"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: "Stage 2: Setup Node.js ${{ env.NODE_VERSION }} with npm cache"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: "Stage 2: Install Backend Dependencies"
+        working-directory: backend
+        run: npm ci
+
+      - name: "Stage 3: Run Automated Unit & API Integration Tests (Jest + Supertest)"
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci-ephemeral-test-secret-for-jest-only
+        run: npm run test:ci
+
+      - name: "Stage 3: Upload Test & Coverage Reports"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            backend/coverage/
+            backend/junit.xml
+
+  # =========================================================================
+  # STAGE 4: Code Quality Analysis (SonarQube Community Build)
+  # =========================================================================
+  code-quality:
+    name: "Stage 4: SonarQube Code Quality Analysis"
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    steps:
+      - name: "Checkout Source Code"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: "Download Coverage Artifact for SonarQube"
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend/
+
+      - name: "Check SonarQube Configuration"
+        id: sonar-check
+        env:
+          SONAR_HOST: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_KEY: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_HOST" ] && [ -n "$SONAR_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SONAR_HOST_URL or SONAR_TOKEN secret is not configured. SonarQube scan skipped (not marked as passed)."
+          fi
+
+      - name: "Run SonarQube Community Build Scan"
+        if: steps.sonar-check.outputs.configured == 'true'
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+  # =========================================================================
+  # STAGE 5: Security & Vulnerability Scanning (Trivy FS + Dependencies)
+  # =========================================================================
+  security-fs-scan:
+    name: "Stage 5: Trivy Filesystem & Dependency Scan"
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    steps:
+      - name: "Checkout Source Code"
+        uses: actions/checkout@v4
+
+      - name: "Run Trivy Filesystem & Vulnerability Scan"
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: "fs"
+          scan-ref: "."
+          format: "table"
+          ignore-unfixed: true
+          severity: "CRITICAL,HIGH"
+          exit-code: "1"
+
+  # =========================================================================
+  # STAGE 6 & 7: Podman Container Build, Image Scan & Docker Hub Push
+  # =========================================================================
+  container-build-scan-push:
+    name: "Stages 6-7: Podman Build, Trivy Image Scan & Docker Hub"
+    runs-on: ubuntu-latest
+    needs: [build-and-test, security-fs-scan]
+    steps:
+      - name: "Checkout Source Code"
+        uses: actions/checkout@v4
+
+      - name: "Install Podman on Runner"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: "Stage 6: Build Production Container Images with Podman"
+        run: |
+          podman build -f devops/Dockerfile -t campusguard-backend:${{ github.sha }} -t campusguard-backend:latest .
+          podman build -f devops/Dockerfile.frontend -t campusguard-frontend:${{ github.sha }} -t campusguard-frontend:latest .
+          podman images
+
+      - name: "Stage 5 (Image): Export & Scan Backend Image with Trivy"
+        run: |
+          podman save -o campusguard-backend.tar campusguard-backend:latest
+
+      - name: "Run Trivy Container Image Scan (CRITICAL/HIGH)"
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          input: "campusguard-backend.tar"
+          format: "table"
+          ignore-unfixed: true
+          severity: "CRITICAL,HIGH"
+          exit-code: "1"
+
+      - name: "Stage 7: Push Images to Docker Hub (main branch only)"
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+            echo "::warning::DOCKERHUB_USERNAME or DOCKERHUB_TOKEN secret not set. Skipping Docker Hub push."
+            exit 0
+          fi
+          echo "$DOCKERHUB_TOKEN" | podman login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          podman tag campusguard-backend:${{ github.sha }} docker.io/$DOCKERHUB_USERNAME/campusguard-backend:${{ github.sha }}
+          podman tag campusguard-backend:latest docker.io/$DOCKERHUB_USERNAME/campusguard-backend:latest
+          podman tag campusguard-frontend:${{ github.sha }} docker.io/$DOCKERHUB_USERNAME/campusguard-frontend:${{ github.sha }}
+          podman tag campusguard-frontend:latest docker.io/$DOCKERHUB_USERNAME/campusguard-frontend:latest
+          podman push docker.io/$DOCKERHUB_USERNAME/campusguard-backend:${{ github.sha }}
+          podman push docker.io/$DOCKERHUB_USERNAME/campusguard-backend:latest
+          podman push docker.io/$DOCKERHUB_USERNAME/campusguard-frontend:${{ github.sha }}
+          podman push docker.io/$DOCKERHUB_USERNAME/campusguard-frontend:latest
+
+  # =========================================================================
+  # STAGE 8 & 9: Kubernetes Manifest & Monitoring Config Validation
+  # =========================================================================
+  verify-k8s-and-monitoring:
+    name: "Stages 8-9: Validate K8s Manifests & Prometheus/Grafana Configs"
+    runs-on: ubuntu-latest
+    needs: container-build-scan-push
+    steps:
+      - name: "Checkout Source Code"
+        uses: actions/checkout@v4
+
+      - name: "Stage 8: Validate Kubernetes YAML Manifests (kubeconform)"
+        run: |
+          curl -sL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -summary -strict -ignore-missing-schemas devops/kubernetes/*.yaml
+
+      - name: "Stage 9: Validate Prometheus Config & Grafana Dashboard JSON"
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "${{ github.workspace }}/devops/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.54.1 check config /etc/prometheus/prometheus.yml
+          python3 -m json.tool devops/grafana/dashboards/campusguard-dashboard.json > /dev/null
+          echo "Prometheus config and Grafana dashboard JSON validated successfully."

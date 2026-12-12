@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Incident — CampusGuard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark cg-navbar">
+    <div class="container">
+      <a class="navbar-brand cg-brand" href="index.html">
+        <img src="assets/campusguard-logo.svg" alt="CampusGuard" width="28" height="28">
+        <span>CampusGuard</span>
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <span class="text-light small d-none d-md-inline" id="navUserName"></span>
+        <span class="badge bg-info text-dark d-none" id="navUserRole"></span>
+        <a href="student-dashboard.html" class="btn btn-sm btn-outline-light" id="navDashboardLink">Dashboard</a>
+        <a href="track-complaint.html" class="btn btn-sm btn-outline-info">Track Complaint</a>
+        <a href="login.html" class="btn btn-sm btn-light" id="navLoginBtn">Login</a>
+        <button class="btn btn-sm btn-outline-warning d-none" id="navLogoutBtn">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h2 class="fw-bold mb-1">Report a Campus Incident</h2>
+            <p class="text-muted mb-0">Scan a campus QR code or choose a location, attach an image, and get a unique tracking ID.</p>
+          </div>
+        </div>
+
+        <div id="qrDetectedBanner" class="alert alert-success d-none" role="alert">
+          <strong>QR Location Auto-Detected:</strong> <span id="qrDetectedText"></span>
+        </div>
+
+        <div id="reportAlert"></div>
+
+        <!-- QR Scanner / Input Helper -->
+        <div class="cg-card p-3 mb-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+              <h6 class="fw-bold mb-0">QR Location Scanner</h6>
+              <small class="text-muted">Use your device camera or paste a scanned QR URL / location code (e.g. <code>CS-LAB-01</code> or <code>library</code>).</small>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="startQrCameraBtn">Open Camera Scanner</button>
+          </div>
+          <div class="input-group input-group-sm">
+            <input type="text" class="form-control" id="qrManualInput" placeholder="Paste QR URL or enter location code (e.g., CS-LAB-01, LIB-01, CANTEEN-01)">
+            <button type="button" class="btn btn-primary" id="applyQrInputBtn">Apply QR Location</button>
+          </div>
+          <div id="qrCameraContainer" class="mt-3 d-none text-center">
+            <video id="qrCameraVideo" autoplay playsinline class="w-100 rounded border" style="max-height: 260px; object-fit: cover;"></video>
+            <button type="button" class="btn btn-sm btn-outline-danger mt-2" id="stopQrCameraBtn">Stop Camera</button>
+          </div>
+        </div>
+
+        <!-- Incident Form -->
+        <div class="cg-card p-4">
+          <form id="reportIncidentForm">
+            <div class="mb-3">
+              <label for="incidentTitle" class="form-label fw-semibold">Incident Title *</label>
+              <input type="text" class="form-control" id="incidentTitle" placeholder="e.g., Projector not turning on in Computer Science Lab" required minlength="3">
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="incidentCategory" class="form-label fw-semibold">Category *</label>
+                <select class="form-select" id="incidentCategory" required>
+                  <option value="IT & Network">IT &amp; Network</option>
+                  <option value="Electrical">Electrical</option>
+                  <option value="Plumbing">Plumbing</option>
+                  <option value="Infrastructure">Infrastructure</option>
+                  <option value="Safety & Security">Safety &amp; Security</option>
+                  <option value="Cleanliness">Cleanliness</option>
+                  <option value="Equipment">Equipment</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="incidentPriority" class="form-label fw-semibold">Priority Level *</label>
+                <select class="form-select" id="incidentPriority" required>
+                  <option value="Low">Low</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="High">High</option>
+                  <option value="Critical">Critical</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="incidentLocation" class="form-label fw-semibold">Campus Location</label>
+                <select class="form-select" id="incidentLocation">
+                  <option value="">-- Select Campus Location --</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="incidentLocationText" class="form-label fw-semibold">Specific Room / Spot Details</label>
+                <input type="text" class="form-control" id="incidentLocationText" placeholder="e.g., Row 3, Workstation 14">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="incidentDescription" class="form-label fw-semibold">Incident Description *</label>
+              <textarea class="form-control" id="incidentDescription" rows="4" minlength="10" placeholder="Describe what happened, any safety risks, and exact details..." required></textarea>
+            </div>
+
+            <div class="mb-4">
+              <label for="incidentImage" class="form-label fw-semibold">Upload Incident Photograph (Optional, Max 5MB, JPG/PNG/WebP)</label>
+              <input type="file" class="form-control" id="incidentImage" accept="image/jpeg,image/png,image/webp">
+              <div id="imagePreviewWrap" class="mt-3 d-none">
+                <p class="small text-muted mb-1">Image Preview:</p>
+                <img id="imagePreview" src="" alt="Preview" class="cg-incident-img img-fluid">
+              </div>
+            </div>
+
+            <button type="submit" id="submitIncidentBtn" class="btn btn-primary btn-lg w-100 fw-semibold">Submit Incident Report</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Success Modal -->
+  <div class="modal fade" id="complaintSuccessModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title">Incident Reported Successfully</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center py-4">
+          <p class="mb-2">Your complaint has been registered. Save your unique Complaint ID:</p>
+          <div class="p-3 bg-light border rounded mb-3">
+            <h3 class="fw-bold text-primary mb-0" id="generatedComplaintCode">CG-2026-XXXXXX</h3>
+          </div>
+          <p class="small text-muted mb-0">You can use this ID at any time to track administrator updates and resolution status.</p>
+        </div>
+        <div class="modal-footer justify-content-center">
+          <a href="#" id="trackCreatedLink" class="btn btn-primary">Track Complaint</a>
+          <a href="#" id="dashboardCreatedLink" class="btn btn-outline-secondary">Go to Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/incidents.js"></script>
+</body>
+</html>

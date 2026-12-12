@@ -1,0 +1,16 @@
+node_modules
+backend/node_modules
+.git
+.gitignore
+.env
+backend/.env
+backend/uploads/*
+backend/coverage
+backend/tests
+.scannerwork
+.github
+devops
+frontend
+database
+README.md
+*.md

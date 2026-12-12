@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusGuard — Smart Campus Incident Reporting & Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark cg-navbar sticky-top">
+    <div class="container">
+      <a class="navbar-brand cg-brand" href="index.html">
+        <img src="assets/campusguard-logo.svg" alt="CampusGuard" width="30" height="30">
+        <span>CampusGuard</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link active" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="report-incident.html">Report Incident</a></li>
+          <li class="nav-item"><a class="nav-link" href="track-complaint.html">Track Complaint</a></li>
+          <li class="nav-item"><a class="nav-link" href="#qr-locations">Campus QR Codes</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-2">
+          <span class="text-light small d-none d-md-inline" id="navUserName"></span>
+          <span class="badge bg-info text-dark d-none" id="navUserRole"></span>
+          <a href="student-dashboard.html" class="btn btn-sm btn-outline-light d-none" id="navDashboardLink">Dashboard</a>
+          <a href="login.html" class="btn btn-sm btn-light fw-semibold" id="navLoginBtn">Login</a>
+          <a href="register.html" class="btn btn-sm btn-outline-info">Register</a>
+          <button class="btn btn-sm btn-outline-warning d-none" id="navLogoutBtn">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <header class="cg-hero">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+          <span class="badge bg-info text-dark mb-3 px-3 py-2">Smart Campus Safety & Maintenance Portal</span>
+          <h1 class="display-5 fw-bold mb-3">Report Campus Issues in Seconds with QR-Powered Tracking</h1>
+          <p class="lead text-light opacity-75 mb-4">
+            CampusGuard connects students, faculty, and campus administration through instant QR-location incident reporting, real-time complaint tracking, and transparent resolution workflows.
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            <a href="report-incident.html" class="btn btn-light btn-lg fw-semibold text-primary">Report an Incident</a>
+            <a href="track-complaint.html" class="btn btn-outline-light btn-lg">Track Complaint ID</a>
+            <a href="login.html" class="btn btn-info btn-lg text-dark fw-semibold">Portal Login</a>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="cg-card p-4 text-dark">
+            <h5 class="fw-bold mb-3">Quick Complaint Tracker</h5>
+            <p class="small text-muted">Enter your unique Complaint ID (e.g. <code>CG-2026-1001</code>) to check live status and administrator updates.</p>
+            <form action="track-complaint.html" method="GET" class="d-flex gap-2">
+              <input type="text" name="code" class="form-control" placeholder="CG-2026-1001" required>
+              <button type="submit" class="btn btn-primary px-4">Track</button>
+            </form>
+            <hr class="my-3">
+            <div class="row text-center g-2">
+              <div class="col-4">
+                <div class="p-2 bg-light rounded">
+                  <div class="fw-bold text-primary">QR Scan</div>
+                  <small class="text-muted">Auto-Location</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="p-2 bg-light rounded">
+                  <div class="fw-bold text-success">REST API</div>
+                  <small class="text-muted">MySQL Backed</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="p-2 bg-light rounded">
+                  <div class="fw-bold text-info">CI/CD</div>
+                  <small class="text-muted">DevOps Ready</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="py-5">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="cg-card p-4 h-100">
+            <span class="badge bg-primary-subtle text-primary mb-2">For Students</span>
+            <h5 class="fw-bold">Instant Incident Reporting</h5>
+            <p class="text-muted mb-3">Scan any campus location QR code, attach incident photos, receive a unique complaint ID, and follow real-time administrator updates.</p>
+            <a href="register.html" class="btn btn-sm btn-outline-primary">Register as Student</a>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="cg-card p-4 h-100">
+            <span class="badge bg-info-subtle text-info-emphasis mb-2">For Faculty</span>
+            <h5 class="fw-bold">Department Incident Oversight</h5>
+            <p class="text-muted mb-3">Review reported laboratory and classroom issues, inspect photo evidence, track assigned complaints, and post progress notes.</p>
+            <a href="login.html" class="btn btn-sm btn-outline-primary">Faculty Login</a>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="cg-card p-4 h-100">
+            <span class="badge bg-success-subtle text-success mb-2">For Administrators</span>
+            <h5 class="fw-bold">Centralized Resolution & Analytics</h5>
+            <p class="text-muted mb-3">Assign complaints to departments and maintenance staff, update status lifecycles, manage users, and view campus analytics.</p>
+            <a href="login.html" class="btn btn-sm btn-outline-primary">Admin Portal</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-5 bg-white border-top" id="qr-locations">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-end mb-4">
+        <div>
+          <span class="badge bg-primary mb-2">QRCode.js Integration</span>
+          <h2 class="fw-bold mb-1">Campus Location QR Codes</h2>
+          <p class="text-muted mb-0">Each QR code encodes a location-specific reporting URL. Scan or click "Simulate QR Scan" to auto-fill the location.</p>
+        </div>
+        <a href="report-incident.html" class="btn btn-primary mt-2 mt-md-0">Open Reporting Form</a>
+      </div>
+      <div class="row g-3" id="landingQrGallery">
+        <div class="col-12 text-center py-4 text-muted">Loading campus QR locations...</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="py-4 bg-dark text-light mt-auto">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center small">
+      <div><strong>CampusGuard</strong> — Smart Campus Incident Reporting & Management System</div>
+      <div class="text-secondary">Node.js • Express • MySQL • Bootstrap 5 • Kubernetes • Prometheus & Grafana</div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/incidents.js"></script>
+</body>
+</html>
